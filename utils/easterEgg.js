@@ -46,19 +46,18 @@ function createDateTrigger(dateStr) {
   };
 }
 
-function loadEventsFromJson() {
+function loadEvents() {
   if (process.argv.includes("load")) return [];
 
-  const configPath = path.join(__dirname, "../easter_eggs.json");
+  const configPath = path.join(__dirname, "../easter_eggs.js");
 
   if (!fs.existsSync(configPath)) {
-    logInfo("[EasterEgg] Configuration file 'easter_eggs.json' not found.");
+    logInfo("[EasterEgg] Configuration file 'easter_eggs.js' not found.");
     return [];
   }
 
   try {
-    const rawData = fs.readFileSync(configPath, "utf-8");
-    const eventsConfig = JSON.parse(rawData);
+    const eventsConfig = require(configPath);
 
     if (!Array.isArray(eventsConfig)) return [];
 
@@ -69,7 +68,7 @@ function loadEventsFromJson() {
           e.message &&
           Array.isArray(e.videos) &&
           e.videos.length > 0 &&
-          (e.guild_id || e.guild_id_dev)
+          (e.guildId || e.guildIdDev)
       )
       .map((e) => ({
         id: e.id || "UNKNOWN_EVENT",
@@ -78,7 +77,7 @@ function loadEventsFromJson() {
         action: async (client, activeEventInstance) => {
           const isDev = process.argv.includes("dev");
           const targetGuildId =
-            isDev && e.guild_id_dev ? e.guild_id_dev : e.guild_id;
+            isDev && e.guildIdDev ? e.guildIdDev : e.guildId;
 
           await runAudioLoop(
             client,
@@ -89,15 +88,15 @@ function loadEventsFromJson() {
         }
       }));
   } catch (err) {
-    logInfo("[EasterEgg] Error loading 'easter_eggs.json'", err);
+    logInfo("[EasterEgg] Error loading 'easter_eggs.js'", err);
     return [];
   }
 }
 
-const EVENTS = loadEventsFromJson();
+const EVENTS = loadEvents();
 
 if (EVENTS.length > 0) {
-  logInfo(`[EasterEgg] Loaded ${EVENTS.length} events from JSON.`);
+  logInfo(`[EasterEgg] Loaded ${EVENTS.length} events.`);
 }
 
 async function checkEasterEggs(client) {

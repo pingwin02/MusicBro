@@ -5,7 +5,7 @@
 !extractors
 !locales
 !utils
-!easter_eggs.json
+!easter_eggs.js
 !img/bot_banner_anim.gif
 !img/bot_logo_anim.gif
 !index.js

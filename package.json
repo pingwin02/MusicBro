@@ -28,13 +28,13 @@
     "discord.js": "14.28.1",
     "dotenv": "18.0.10",
     "jsdom": "31.0.1",
-    "undici": "8.13.1",
+    "undici": "8.14.0",
     "youtubei.js": "18.3.0"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
     "@faker-js/faker": "10.6.0",
-    "eslint": "10.15.0",
+    "eslint": "10.16.0",
     "globals": "17.14.0",
     "prettier": "3.10.1"
   }

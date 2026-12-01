@@ -3,6 +3,6 @@ logs
 node_modules
 .env
 .replit
-easter_eggs.json
+easter_eggs.js
 package-lock.json
 replit.nix
