@@ -170,7 +170,7 @@ test(
 );
 
 test(
-  "utils.queue - cleanTrackUrl converts shorts and handles strings",
+  "utils.queue - cleanTrackUrl converts shorts and strips non-PL lists",
   { concurrency: true },
   () => {
     assert.equal(
@@ -180,6 +180,29 @@ test(
     assert.equal(
       utils.cleanTrackUrl("https://youtube.com/watch?v=normalVideo"),
       "https://youtube.com/watch?v=normalVideo"
+    );
+    assert.equal(
+      utils.cleanTrackUrl(
+        "https://www.youtube.com/watch?" +
+          "v=SYwieQi3_F4&list=RDSYwieQi3_F4&start_radio=1"
+      ),
+      "https://www.youtube.com/watch?v=SYwieQi3_F4"
+    );
+    assert.equal(
+      utils.cleanTrackUrl(
+        "https://www.youtube.com/playlist?" +
+          "list=PLLtYcdNLQ8ZQZ9UsdinNFlqxkOwgydajt"
+      ),
+      "https://www.youtube.com/playlist?" +
+        "list=PLLtYcdNLQ8ZQZ9UsdinNFlqxkOwgydajt"
+    );
+    assert.equal(
+      utils.cleanTrackUrl(
+        "https://www.youtube.com/playlist?" +
+          "list=PLOQtvTOw_3IPhEW9Hl1i1W0SZFjzLGfSm playlista gaga"
+      ),
+      "https://www.youtube.com/playlist?" +
+        "list=PLOQtvTOw_3IPhEW9Hl1i1W0SZFjzLGfSm"
     );
     assert.equal(utils.cleanTrackUrl(12345), 12345);
   }

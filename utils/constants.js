@@ -62,7 +62,7 @@ const YOUTUBE_SHORT_URL_REGEX = new RegExp(
     "youtu\\.be\\/)([a-zA-Z0-9_-]{11})"
 );
 const YOUTUBE_URL_REGEX =
-  /(?:youtube\.com\/watch\?v=|youtu\.be\/)([a-zA-Z0-9_-]{11})/;
+  /(?:youtube\.com\/watch\?(?:.*&)?v=|youtu\.be\/)([a-zA-Z0-9_-]{11})/;
 
 module.exports = {
   BUTTONS,

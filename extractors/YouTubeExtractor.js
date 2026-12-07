@@ -115,6 +115,7 @@ class YouTubeExtractor extends BaseExtractor {
       context?.requestOptions?.mode === "general" ||
       context?.requestOptions?.searchMode === "general";
 
+    const isMixRequested = Boolean(context?.requestOptions?.mix);
     const cleanQuery = query
       .replace(/^(youtube:|ytsearch:|ytplaylist:|ytvideo:|general:)/, "")
       .trim();
@@ -123,24 +124,31 @@ class YouTubeExtractor extends BaseExtractor {
     const videoId = extractVideoId(cleanQuery);
 
     if (playlistId) {
-      if (playlistId.startsWith("RD") || playlistId.startsWith("UL")) {
+      if (playlistId.startsWith("PL")) {
+        const playlistRes = await this.#handleDirectPlaylist(
+          playlistId,
+          context
+        );
+        if (playlistRes.tracks?.length > 0) return playlistRes;
+      } else if (
+        isMixRequested &&
+        (playlistId.startsWith("RD") || playlistId.startsWith("UL"))
+      ) {
         const mixRes = await this.#handleDynamicMix(
           playlistId,
           videoId,
           context
         );
         if (mixRes.tracks?.length > 0) return mixRes;
-      } else {
-        const playlistRes = await this.#handleDirectPlaylist(
-          playlistId,
-          context
-        );
-        if (playlistRes.tracks?.length > 0) return playlistRes;
       }
     }
 
     if (videoId) {
       return this.#handleDirectVideo(videoId, context);
+    }
+
+    if (YOUTUBE_DOMAIN_REGEX.test(cleanQuery)) {
+      return this.createResponse();
     }
 
     return this.#handleSearch(cleanQuery, context, isVideoOnly);

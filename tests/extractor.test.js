@@ -146,12 +146,42 @@ test("YouTubeExtractor - non-music video stream", async () => {
 });
 
 test(
-  "YouTubeExtractor - mix and radio playlist URL resolution",
+  "YouTubeExtractor - mix URL resolves single video without mix option",
   { concurrency: true },
   async () => {
     const result = await player.search(TEST_URLS.MIX_URL);
+    assert.equal(result.hasPlaylist(), false);
+    assert.equal(result.tracks.length, 1);
+    assert.equal(
+      result.tracks[0].url,
+      `https://youtube.com/watch?v=${TEST_IDS.MIX_VIDEO_ID}`
+    );
+    assertValidTrack(result.tracks[0]);
+  }
+);
+
+test(
+  "YouTubeExtractor - mix and radio playlist URL resolution with mix option",
+  { concurrency: true },
+  async () => {
+    const result = await player.search(TEST_URLS.MIX_URL, {
+      ignoreCache: true,
+      requestOptions: { mix: true }
+    });
     assertValidPlaylist(result);
     assertValidTrack(result.playlist.tracks[0]);
+  }
+);
+
+test(
+  "YouTubeExtractor - non-PL playlist URL without video ID is ignored",
+  { concurrency: true },
+  async () => {
+    const nonPlUrl =
+      "https://www.youtube.com/playlist?" + `list=RD${TEST_IDS.VIDEO_ID}`;
+    const result = await player.search(nonPlUrl);
+    assert.equal(result.hasPlaylist(), false);
+    assert.equal(result.tracks.length, 0);
   }
 );
 

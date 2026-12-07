@@ -102,9 +102,7 @@ module.exports = {
 
         let targetUrl = resolvedUrl;
         if (mix) {
-          const videoId = resolvedUrl.match(
-            /(?:youtube\.com\/watch\?v=|youtu\.be\/)([a-zA-Z0-9_-]{11})/
-          )?.[1];
+          const videoId = resolvedUrl.match(utils.YOUTUBE_URL_REGEX)?.[1];
           if (videoId) {
             targetUrl =
               "https://www.youtube.com/watch?" +
@@ -114,14 +112,13 @@ module.exports = {
 
         result = await player.search(targetUrl, {
           requestedBy: interaction.user,
-          ignoreCache: true
+          ignoreCache: true,
+          requestOptions: { mix }
         });
       } else {
         let targetUrl = query;
         if (mix && !query.includes("list=")) {
-          const videoId = query.match(
-            /(?:youtube\.com\/watch\?v=|youtu\.be\/)([a-zA-Z0-9_-]{11})/
-          )?.[1];
+          const videoId = query.match(utils.YOUTUBE_URL_REGEX)?.[1];
           if (videoId) {
             targetUrl =
               "https://www.youtube.com/watch?" +
@@ -130,7 +127,9 @@ module.exports = {
         }
 
         result = await player.search(targetUrl, {
-          requestedBy: interaction.user
+          requestedBy: interaction.user,
+          ignoreCache: mix,
+          requestOptions: { mix }
         });
       }
 

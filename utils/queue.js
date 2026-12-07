@@ -1,5 +1,8 @@
 const { useQueue } = require("discord-player");
-const { YOUTUBE_SHORT_URL_REGEX } = require("./constants");
+const {
+  YOUTUBE_PLAYLIST_REGEX,
+  YOUTUBE_SHORT_URL_REGEX
+} = require("./constants");
 const { printError } = require("./embeds");
 const { t } = require("./i18n");
 const { logInfo } = require("./logger");
@@ -70,7 +73,26 @@ function validateTrackNumber(interaction, queue, songNumber) {
 
 function cleanTrackUrl(url) {
   if (typeof url !== "string") return url;
-  return url.includes("/shorts/") ? url.replace("/shorts/", "/watch?v=") : url;
+  const trimmed = url.trim();
+  const base = /^https?:\/\//.test(trimmed) ? trimmed.split(/\s+/)[0] : url;
+  const normalized = base.includes("/shorts/")
+    ? base.replace("/shorts/", "/watch?v=")
+    : base;
+  const playlistMatch = normalized.match(YOUTUBE_PLAYLIST_REGEX);
+  if (playlistMatch && !playlistMatch[1].startsWith("PL")) {
+    try {
+      const parsed = new URL(normalized);
+      if (parsed.pathname !== "/playlist") {
+        parsed.searchParams.delete("list");
+        parsed.searchParams.delete("start_radio");
+        parsed.searchParams.delete("index");
+        return parsed.toString();
+      }
+    } catch {
+      return normalized;
+    }
+  }
+  return normalized;
 }
 
 function toShortTrackUrl(url) {
