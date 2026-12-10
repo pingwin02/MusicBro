@@ -1,7 +1,9 @@
 const { useQueue } = require("discord-player");
 const {
+  MAX_TRACK_LENGTH_MS,
   YOUTUBE_PLAYLIST_REGEX,
-  YOUTUBE_SHORT_URL_REGEX
+  YOUTUBE_SHORT_URL_REGEX,
+  YOUTUBE_URL_REGEX
 } = require("./constants");
 const { printError } = require("./embeds");
 const { t } = require("./i18n");
@@ -145,14 +147,51 @@ function cleanupEmptyQueue(queue) {
   }
 }
 
+function buildMixUrl(url) {
+  const videoId = url.match(YOUTUBE_URL_REGEX)?.[1];
+  if (!videoId) return url;
+  return `https://www.youtube.com/watch?v=${videoId}&list=RD${videoId}`;
+}
+
+function isPlayableResult(result) {
+  if (!result || result.tracks.length === 0) return false;
+  if (result.playlist) {
+    return result.tracks.some((t) => isPlayableTrack(t, MAX_TRACK_LENGTH_MS));
+  }
+  return isPlayableTrack(result.tracks[0], MAX_TRACK_LENGTH_MS);
+}
+
+async function resolveFromCandidates(player, interaction, tracks, mix) {
+  let fallbackResult = null;
+  for (const candidate of tracks.slice(0, 3)) {
+    if (!candidate?.url) continue;
+    const targetUrl = mix ? buildMixUrl(candidate.url) : candidate.url;
+    const res = await player.search(targetUrl, {
+      requestedBy: interaction.user,
+      ignoreCache: true,
+      requestOptions: { mix }
+    });
+    if (!fallbackResult && res?.tracks?.length > 0) {
+      fallbackResult = res;
+    }
+    if (isPlayableResult(res)) {
+      return res;
+    }
+  }
+  return fallbackResult;
+}
+
 module.exports = {
+  buildMixUrl,
   cleanTrackUrl,
   cleanupEmptyQueue,
   formatFailedUrls,
   getOrCreateQueue,
   handleButton,
+  isPlayableResult,
   isPlayableTrack,
   requireQueue,
+  resolveFromCandidates,
   startQueuePlayback,
   toShortTrackUrl,
   validateTrackNumber,

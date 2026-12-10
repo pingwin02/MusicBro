@@ -100,31 +100,42 @@ module.exports = {
           return utils.printError(interaction, utils.t("commands.play.no_url"));
         }
 
-        let targetUrl = resolvedUrl;
-        if (mix) {
-          const videoId = resolvedUrl.match(utils.YOUTUBE_URL_REGEX)?.[1];
-          if (videoId) {
-            targetUrl =
-              "https://www.youtube.com/watch?" +
-              `v=${videoId}&list=RD${videoId}`;
+        if (mode === "music") {
+          result = await utils.resolveFromCandidates(
+            player,
+            interaction,
+            [initialResult.tracks[0]],
+            mix
+          );
+          if (!utils.isPlayableResult(result)) {
+            const videoResult = await player.search("ytvideo: " + query, {
+              ignoreCache: true,
+              requestedBy: interaction.user,
+              requestOptions: { mode: "general" }
+            });
+            if (videoResult?.tracks?.length > 0) {
+              const fallbackRes = await utils.resolveFromCandidates(
+                player,
+                interaction,
+                videoResult.tracks,
+                mix
+              );
+              if (utils.isPlayableResult(fallbackRes) || !result) {
+                result = fallbackRes;
+              }
+            }
           }
+        } else {
+          result = await utils.resolveFromCandidates(
+            player,
+            interaction,
+            initialResult.tracks,
+            mix
+          );
         }
-
-        result = await player.search(targetUrl, {
-          requestedBy: interaction.user,
-          ignoreCache: true,
-          requestOptions: { mix }
-        });
       } else {
-        let targetUrl = query;
-        if (mix && !query.includes("list=")) {
-          const videoId = query.match(utils.YOUTUBE_URL_REGEX)?.[1];
-          if (videoId) {
-            targetUrl =
-              "https://www.youtube.com/watch?" +
-              `v=${videoId}&list=RD${videoId}`;
-          }
-        }
+        const targetUrl =
+          mix && !query.includes("list=") ? utils.buildMixUrl(query) : query;
 
         result = await player.search(targetUrl, {
           requestedBy: interaction.user,

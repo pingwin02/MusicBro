@@ -12,6 +12,7 @@ const playerStart = require("../events/player.events/playerStart");
 const volumeChange = require("../events/player.events/volumeChange");
 const {
   createMockGuild,
+  createMockInteraction,
   createMockQueue,
   createMockTrack,
   createMockTracks,
@@ -195,16 +196,9 @@ test(
 );
 
 test(
-  "interactionCreate - blocks when active Easter Egg exists",
+  "interactionCreate - blocks when active Easter Egg exists for guild",
   { concurrency: true },
   async () => {
-    const mockClient = {
-      activeEasterEgg: { blockingMessage: "Easter Egg Active" },
-      slashcommands: new Map(),
-      user: { id: "bot-id" }
-    };
-
-    let replied = false;
     const sameVoiceChannel = { id: "vc-1" };
     const guild = createMockGuild({
       members: {
@@ -212,26 +206,31 @@ test(
       }
     });
 
-    const interaction = {
-      channel: {
-        name: "general",
-        permissionsFor: () => ({ has: () => true })
+    const mockClient = {
+      activeEasterEgg: {
+        blockingMessage: "Easter Egg Active",
+        guildId: guild.id
       },
+      slashcommands: new Map(),
+      user: { id: "bot-id" }
+    };
+
+    let repliedContent = null;
+
+    const interaction = createMockInteraction({
       client: mockClient,
       commandName: "play",
       deferred: false,
       guild,
-      guildId: guild.id,
       isButton: () => false,
       isCommand: () => true,
       isRepliable: () => true,
-      member: { voice: { channel: sameVoiceChannel } },
-      replied: false,
-      reply: async () => {
-        replied = true;
+      member: { voice: { channel: null } },
+      reply: async (data) => {
+        repliedContent = data.content;
       },
       user: { username: "TestUser" }
-    };
+    });
 
     const { queue } = createMockQueue(player, client, {
       guild,
@@ -239,9 +238,55 @@ test(
     });
 
     await interactionCreate.execute(interaction);
-    assert.equal(replied, true);
+    assert.equal(repliedContent, "Easter Egg Active");
 
     queue.delete();
+  }
+);
+
+test(
+  "interactionCreate - allows command when Easter Egg is in another guild",
+  { concurrency: true },
+  async () => {
+    const guild = createMockGuild();
+    let commandRan = false;
+    let replied = false;
+
+    const mockClient = {
+      activeEasterEgg: {
+        blockingMessage: "Easter Egg Active",
+        guildId: "other-guild-id"
+      },
+      slashcommands: new Map([
+        [
+          "play",
+          {
+            run: async () => {
+              commandRan = true;
+            }
+          }
+        ]
+      ]),
+      user: { id: "bot-id" }
+    };
+
+    const interaction = createMockInteraction({
+      client: mockClient,
+      commandName: "play",
+      deferred: false,
+      guild,
+      isButton: () => false,
+      isCommand: () => true,
+      isRepliable: () => true,
+      reply: async () => {
+        replied = true;
+      },
+      user: { username: "TestUser" }
+    });
+
+    await interactionCreate.execute(interaction);
+    assert.equal(replied, false);
+    assert.equal(commandRan, true);
   }
 );
 

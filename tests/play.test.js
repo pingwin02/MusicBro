@@ -167,3 +167,94 @@ test(
     );
   }
 );
+
+test("play command - ytvideo fallback for unplayable music", async () => {
+  const unplayableTrack = createMockTrack(player, {
+    title: "Unknown",
+    url: TEST_URLS.CANONICAL_VIDEO_URL,
+    raw: {
+      ["playability_status"]: {
+        reason: "Please sign in",
+        status: "LOGIN_REQUIRED"
+      }
+    }
+  });
+  const playableTrack = createMockTrack(player, {
+    title: "Fallback Video",
+    url: TEST_URLS.NON_MUSIC_VIDEO_URL,
+    raw: { ["playability_status"]: { status: "OK" } }
+  });
+
+  const musicQuery = `youtube: ${TEST_QUERIES.TRACK_QUERY}`;
+  const videoQuery = `ytvideo: ${TEST_QUERIES.TRACK_QUERY}`;
+  const searchedQueries = [];
+  const originalSearch = player.search.bind(player);
+  player.search = async (q) => {
+    searchedQueries.push(q);
+    if (q === musicQuery || q === TEST_URLS.CANONICAL_VIDEO_URL) {
+      return { tracks: [unplayableTrack] };
+    }
+    if (q === videoQuery || q === TEST_URLS.NON_MUSIC_VIDEO_URL) {
+      return { tracks: [playableTrack] };
+    }
+    return { tracks: [] };
+  };
+
+  const { guild, queue } = createMockQueue(player, client);
+  queue.connect = async () => {};
+  queue.node.play = async () => {};
+
+  const mockInteraction = createMockInteraction({
+    guild,
+    options: { query: TEST_QUERIES.TRACK_QUERY }
+  });
+
+  try {
+    await playCommand.run({ client, interaction: mockInteraction });
+  } finally {
+    player.search = originalSearch;
+  }
+
+  assert.equal(mockInteraction.getCapturedError(), null);
+  assert.ok(searchedQueries.includes(videoQuery));
+  assert.equal(queue.tracks.size, 1);
+  assert.equal(queue.tracks.toArray()[0].title, "Fallback Video");
+
+  queue.delete();
+});
+
+test("play command - rejects unplayable direct URL", async () => {
+  const unplayableTrack = createMockTrack(player, {
+    title: "Unknown",
+    url: TEST_URLS.CANONICAL_VIDEO_URL,
+    raw: {
+      ["playability_status"]: {
+        reason: "Please sign in",
+        status: "LOGIN_REQUIRED"
+      }
+    }
+  });
+
+  const searchedQueries = [];
+  const originalSearch = player.search.bind(player);
+  player.search = async (q) => {
+    searchedQueries.push(q);
+    return { tracks: [unplayableTrack] };
+  };
+
+  const { guild, queue } = createMockQueue(player, client);
+  const mockInteraction = createMockInteraction({
+    guild,
+    options: { query: TEST_URLS.CANONICAL_VIDEO_URL }
+  });
+
+  try {
+    await playCommand.run({ client, interaction: mockInteraction });
+  } finally {
+    player.search = originalSearch;
+  }
+
+  assert.deepEqual(searchedQueries, [TEST_URLS.CANONICAL_VIDEO_URL]);
+  assert.ok(mockInteraction.getCapturedError()?.includes("LOGIN_REQUIRED"));
+  assert.equal(queue.deleted, true);
+});

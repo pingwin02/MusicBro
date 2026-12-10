@@ -57,31 +57,38 @@ function loadEvents() {
   }
 
   try {
-    const eventsConfig = require(configPath);
+    const config = require(configPath);
+    if (!config?.guilds || typeof config.guilds !== "object") return [];
 
-    if (!Array.isArray(eventsConfig)) return [];
+    const isDev = process.argv.includes("dev");
+    const guildIdDev = config.guildIdDev;
 
-    return eventsConfig
+    return Object.entries(config.guilds)
+      .flatMap(([guildId, events]) =>
+        Array.isArray(events)
+          ? events.map((e) => ({
+            ...e,
+            targetGuildId: isDev && guildIdDev ? guildIdDev : guildId
+          }))
+          : []
+      )
       .filter(
         (e) =>
           e.date &&
           e.message &&
           Array.isArray(e.videos) &&
           e.videos.length > 0 &&
-          (e.guildId || e.guildIdDev)
+          e.targetGuildId
       )
       .map((e) => ({
         id: e.id || "UNKNOWN_EVENT",
+        guildId: e.targetGuildId,
         blockingMessage: e.message,
         trigger: createDateTrigger(e.date),
         action: async (client, activeEventInstance) => {
-          const isDev = process.argv.includes("dev");
-          const targetGuildId =
-            isDev && e.guildIdDev ? e.guildIdDev : e.guildId;
-
           await runAudioLoop(
             client,
-            targetGuildId,
+            e.targetGuildId,
             e.videos,
             activeEventInstance.instanceId
           );

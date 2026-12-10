@@ -17,7 +17,12 @@ function createMockInteraction(overrides = {}) {
   const guild = overrides.guild || createMockGuild();
 
   const interaction = {
-    channel: overrides.channel || { send: async () => {} },
+    ...overrides,
+    channel: overrides.channel || {
+      name: "general",
+      permissionsFor: () => ({ has: () => true }),
+      send: async () => {}
+    },
     deferReply: async () => {},
     deferred: overrides.deferred !== undefined ? overrides.deferred : true,
     deleteReply: async () => {},

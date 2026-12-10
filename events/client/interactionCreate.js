@@ -33,6 +33,25 @@ module.exports = {
         );
       }
 
+      const activeEasterEgg = interaction.client.activeEasterEgg;
+      const interactionGuildId = interaction.guildId || interaction.guild?.id;
+
+      if (activeEasterEgg && activeEasterEgg.guildId === interactionGuildId) {
+        if (interaction.isRepliable()) {
+          await interaction
+            .reply({
+              content: activeEasterEgg.blockingMessage,
+              flags: MessageFlags.Ephemeral
+            })
+            .catch(() => {});
+          utils.logInfo(
+            `${interaction.user.username} tried to use a command ` +
+              "while an Easter Egg is active"
+          );
+        }
+        return;
+      }
+
       const botVoiceChannel = interaction.guild?.members?.me?.voice?.channel;
 
       if (
@@ -56,22 +75,6 @@ module.exports = {
       const collection = interaction.isCommand()
         ? client.slashcommands
         : client.buttoncommands;
-
-      if (interaction.client.activeEasterEgg) {
-        if (interaction.isRepliable()) {
-          await interaction
-            .reply({
-              content: interaction.client.activeEasterEgg.blockingMessage,
-              flags: MessageFlags.Ephemeral
-            })
-            .catch(() => {});
-          utils.logInfo(
-            `${interaction.user.username} tried to use a command ` +
-              "while an Easter Egg is active"
-          );
-        }
-        return;
-      }
 
       await collection
         .get(interaction.commandName || interaction.customId)

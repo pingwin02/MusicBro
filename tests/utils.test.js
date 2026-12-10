@@ -2,6 +2,8 @@ const assert = require("node:assert/strict");
 const test = require("node:test");
 const utils = require("../utils");
 const {
+  TEST_IDS,
+  TEST_URLS,
   createMockInteraction,
   createMockQueue,
   createMockTrack,
@@ -410,5 +412,45 @@ test(
     await assert.doesNotReject(async () => {
       await utils.timedDelete(notFoundMessage, 10);
     });
+  }
+);
+
+test(
+  "utils.queue - buildMixUrl and isPlayableResult",
+  { concurrency: true },
+  () => {
+    assert.equal(
+      utils.buildMixUrl(TEST_URLS.VIDEO_URL),
+      "https://www.youtube.com/watch?" +
+        `v=${TEST_IDS.VIDEO_ID}&list=RD${TEST_IDS.VIDEO_ID}`
+    );
+    assert.equal(
+      utils.buildMixUrl(TEST_URLS.PLAYLIST_URL),
+      TEST_URLS.PLAYLIST_URL
+    );
+
+    const playableTrack = createMockTrack(player, {
+      raw: { ["playability_status"]: { status: "OK" } }
+    });
+    const unplayableTrack = createMockTrack(player, {
+      raw: {
+        ["playability_status"]: {
+          reason: "Please sign in",
+          status: "LOGIN_REQUIRED"
+        }
+      }
+    });
+
+    assert.equal(utils.isPlayableResult(null), false);
+    assert.equal(utils.isPlayableResult({ tracks: [] }), false);
+    assert.equal(utils.isPlayableResult({ tracks: [playableTrack] }), true);
+    assert.equal(utils.isPlayableResult({ tracks: [unplayableTrack] }), false);
+    assert.equal(
+      utils.isPlayableResult({
+        playlist: true,
+        tracks: [unplayableTrack, playableTrack]
+      }),
+      true
+    );
   }
 );
